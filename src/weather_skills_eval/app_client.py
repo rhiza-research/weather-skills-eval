@@ -229,7 +229,8 @@ class Conversation:
             # Only the app's streaming path runs the native tool loop.
             "stream": True,
             "tool_ids": self._tool_ids,
-            "features": {},
+            # No one is present to approve a file read, so allow them all.
+            "features": {"read_artifacts": True},
             "params": {"function_calling": "native"},
             "background_tasks": {"title_generation": False},
         }

@@ -81,7 +81,7 @@ log = logging.getLogger(__name__)
 
 # Bumped by hand when how a play is graded changes in a way the prompt texts
 # in the comparability hash do not show.
-GRADING_VERSION = 2
+GRADING_VERSION = 3
 
 COMPARABILITY_HASH_LENGTH = 16
 UNRECORDED = "unrecorded"
