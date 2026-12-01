@@ -401,6 +401,8 @@ def test_run_plays_every_task_into_one_experiment_and_removes_the_container(tmp_
         assert harness.output(index)["trace_scores"] == "complete"
     # Highest version per skill name, other tools kept.
     assert harness.app.completions[0]["tool_ids"] == ["plot-2", "fetch"]
+    # No one can approve a file read, so every chat reads files without asking.
+    assert harness.app.completions[0]["features"] == {"read_artifacts": True}
     # The container carries its run id, and no other container is listed or touched.
     assert call["labels"][RUN_LABEL] in call["name"]
     assert harness.docker.list_filters == []

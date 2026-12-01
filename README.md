@@ -486,6 +486,8 @@ The harness adds the variables the configs repo defines (see [Configs repo](#con
 
 The harness calls the app on the port that `PORT` names in `settings.yaml`, else on 8080.
 
+Each chat turns on the app's Read files, so the model reads the chat's files with `read_artifact` without asking: no one is present to approve a read.
+
 ## How a task is played and judged
 
 ### Task format
