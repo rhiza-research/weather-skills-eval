@@ -552,6 +552,7 @@ The simulated user never gets provenance or the harness's notes on why a result 
 
 It is told:
 
+- That it can only type messages in the chat: it cannot upload files, open websites or do anything outside it.
 - That the assistant's data files are Zarr stores, the standard format for this kind of data, and that a Zarr store is a data file.
 - To compare what it received, the answer's text and any files, with what it asked for and its facts.
 - To answer only what the assistant asked, from its facts, and to say it does not know or has no preference when its facts do not cover a question.
