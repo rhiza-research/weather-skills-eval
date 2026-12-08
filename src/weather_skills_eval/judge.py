@@ -1,7 +1,7 @@
 """The judge panel: once the play has ended, each judge model rules on the final result
 through Scenario's judge, on the same evidence, read once; the majority of the judges
-that ruled decides, and a tie fails. A judge whose call failed is recorded as errored
-and left out.
+that ruled decides, and a tie fails. A judge whose reply was unusable rules once more.
+A judge whose call failed is recorded as errored and left out.
 
 When the task expects files, the result is every file the assistant
 presented during the play, one per path, at its latest presentation (see
@@ -277,9 +277,18 @@ async def rule_panel(
 ) -> PanelRuling:
     """Every judge rules at once; a failed call is recorded for its judge as
     errored and the others still rule."""
-    results = await asyncio.gather(
-        *(judge.rule(state, at_turn_cap=at_turn_cap) for judge in judges), return_exceptions=True
-    )
+
+    async def rule(judge: GoalJudge) -> bool:
+        try:
+            return await judge.rule(state, at_turn_cap=at_turn_cap)
+        except Exception as error:
+            # A reply cut off, without a verdict, or with unreadable arguments
+            # (Scenario raises a plain Exception) is often fine the next time.
+            if not isinstance(error, ModelReplyError) and type(error) is not Exception:
+                raise
+            return await judge.rule(state, at_turn_cap=at_turn_cap)
+
+    results = await asyncio.gather(*(rule(judge) for judge in judges), return_exceptions=True)
     rulings = []
     for judge, result in zip(judges, results, strict=True):
         if isinstance(result, BaseException) and not isinstance(result, Exception):
