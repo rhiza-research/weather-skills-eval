@@ -2367,6 +2367,18 @@ def test_unusable_user_reply_is_asked_for_once_more(tmp_path, unusable):
     assert harness.app.completions[1]["turn"]["user_message"]["content"] == "kenya"
 
 
+def test_a_user_message_written_as_json_is_sent_as_plain_lines(tmp_path):
+    items = [task("t1", "rain forecast kenya")]
+    message = '{"place": "Kenya", "view": ["map", "table"], "go": true}'
+    harness = Harness(
+        tmp_path, items, reply_done_on(2), user_replies={"rain forecast kenya": [progress(message)]}
+    )
+    harness.run()
+
+    sent = harness.app.completions[1]["turn"]["user_message"]["content"]
+    assert sent == "place: Kenya\nview: map, table\ngo: true"
+
+
 def test_two_unusable_user_replies_stop_the_play_as_error(tmp_path):
     items = [task("t1", "rain forecast kenya")]
     harness = Harness(

@@ -9,10 +9,12 @@ asked unless a result lacks or contradicts a fact. It reveals the next
 hidden step not yet revealed or done when the assistant is stuck, or has
 presented a result or moved on past where that step belongs without doing
 it. It ends the play when it is done or gives up.
+A message it writes as a JSON object is sent as plain ``key: value`` lines.
 """
 
 import asyncio
 import base64
+import json
 from collections.abc import Awaitable, Callable
 
 from scenario import AgentAdapter, AgentInput, AgentRole, ScenarioResult
@@ -106,6 +108,26 @@ def unusable(data: dict, *, message_required: bool = True) -> str | None:
     if message_required and not (done or give_up) and empty:
         return "empty message while neither done nor give_up is true"
     return None
+
+
+def plain_text(message: str) -> str:
+    """A message written as a JSON object, as the ``key: value`` lines a person
+    would type; any other message as it is."""
+    try:
+        data = json.loads(message)
+    except ValueError:
+        return message
+    if not isinstance(data, dict) or not data:
+        return message
+
+    def value(v) -> str:
+        if isinstance(v, str):
+            return v
+        if isinstance(v, list):
+            return ", ".join(value(x) for x in v)
+        return json.dumps(v)
+
+    return "\n".join(f"{key}: {value(v)}" for key, v in data.items())
 
 
 FILES_HEADER = "Files the assistant showed you in its latest reply that had files:"
@@ -286,4 +308,4 @@ class SimulatedUser(AgentAdapter):
                 messages=list(input.messages),
                 reasoning="The simulated user is done",
             )
-        return data["message"]
+        return plain_text(data["message"])
