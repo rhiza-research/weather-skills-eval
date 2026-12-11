@@ -584,7 +584,7 @@ A play ends when the simulated user is done, gives up, or the turn cap (`turn_li
 
 The judge panel rules once, after the play has ended (for any outcome but `chat_error` and `error`), on the final result. Each model in `EVAL_JUDGE_MODELS` rules through its own Scenario judge, at the same time as the others, on the same transcript and the same harness evidence, which is read once for the whole panel.
 
-A judge whose call still fails after LiteLLM's retries and the rate-limit retries (see [Harness settings](#harness-settings)), or returns no verdict, is errored and left out. The panel passes when more than half of the judges that ruled pass; a tie fails. When no judge ruled, the play ends as `error`.
+A judge whose verdict reply cannot be used (cut off at the token limit, without a verdict, or with arguments that cannot be read) rules once more. A judge whose call still fails after LiteLLM's retries and the rate-limit retries (see [Harness settings](#harness-settings)), or whose second ruling is unusable too, is errored and left out. The panel passes when more than half of the judges that ruled pass; a tie fails. When no judge ruled, the play ends as `error`.
 
 Each judge's `model`, `state` (`passed`, `failed` or `error`), `passed` (true, false, or null for an errored judge) and `reasoning` (for an errored judge, the error) are in the item output's `judges`. A judge pass never ends a play.
 
