@@ -25,7 +25,8 @@ from .tasks import Task
 CLASSIFICATIONS = ("clarifying_question", "progress", "answer", "other")
 
 SYSTEM_PROMPT = """You play a person who asked a weather assistant for help. You are the user, \
-never the assistant. Write the way a busy person types: short and plain.
+never the assistant. Write the way a busy person types: short and plain. You can only type \
+messages in this chat: you cannot upload files, open websites or do anything outside it.
 
 This assistant's data files are Zarr stores, the standard format for this kind of data; a \
 Zarr store is a data file.
