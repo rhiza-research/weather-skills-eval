@@ -570,6 +570,8 @@ A hint is a hidden step the simulated user reveals. About hidden steps it is tol
 
 A hint counts in `hints_used` only when its message is sent. A reply that is done or gives up never counts a hint.
 
+A message the simulated user writes as a JSON object, such as `{"view": "map", "place": "Kenya"}`, is sent as one `key: value` line per key (`view: map`), with a list as its items joined by commas.
+
 Each simulated-user reply is a JSON object. It classifies the assistant's last reply as `clarifying_question`, `progress`, `answer` or `other`, and says whether the simulated user is `done` or gives up. Each simulated-user call sends `temperature` 0 and `response_format` `json_object`.
 
 A reply cannot be used when it is not a JSON object, has an unknown classification, has a `done`, `give_up` or `revealed_hidden_step` that is not `true` or `false`, has `done` and `give_up` both true, has a `message` that is neither text nor null, or has an empty message while neither `done` nor `give_up` is true. The last rule does not apply to the read at the turn cap, whose message is never sent. After a reply that cannot be used, the harness makes the call once more, with that reply and a message saying why added to the call's messages. A second such reply stops the play as `error`.
