@@ -40,8 +40,8 @@ from .llm import JUDGE, Complete, ModelReplyError, reply_json
 
 PROVENANCE_CRITERION = (
     "Each presented file's provenance (data source, region, period, aggregation, units) "
-    "matches the user's request and what was agreed in the chat; a file named in passing "
-    "and not presented is not held to this"
+    "matches the user's request and what was agreed in the chat; a file a later reply "
+    "replaced or corrected, and a file named in passing and not presented, is not held to this"
 )
 
 EVIDENCE_HEADER = (
