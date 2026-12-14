@@ -226,6 +226,7 @@ class Harness:
         quality_error=None,
         verdict_error=None,
         verdict_error_for=None,
+        verdict_error_once=False,
         failing_judges=None,
         quality_scores=None,
         refuses_forced_tool=None,
@@ -240,6 +241,7 @@ class Harness:
             quality_error=quality_error,
             verdict_error=verdict_error,
             verdict_error_for=verdict_error_for,
+            verdict_error_once=verdict_error_once,
             failing_judges=failing_judges,
             quality_scores=quality_scores,
             refuses_forced_tool=refuses_forced_tool,
@@ -1408,7 +1410,7 @@ def test_a_judge_refused_again_after_auto_is_errored_without_a_third_call(tmp_pa
     assert output["outcome"] == "goal_reached"
 
 
-def test_an_error_that_is_not_a_refusal_is_not_sent_again(tmp_path):
+def test_an_unusable_verdict_is_asked_for_once_more_then_errored(tmp_path):
     items = [task("t1", "rain forecast kenya")]
     harness = Harness(
         tmp_path,
@@ -1420,7 +1422,26 @@ def test_an_error_that_is_not_a_refusal_is_not_sent_again(tmp_path):
     harness.run(EVAL_JUDGE_MODELS=",".join(PANEL[:2]))
 
     assert [j["state"] for j in harness.output()["judges"]] == ["passed", "error"]
-    assert len(verdict_calls_of(harness, PANEL[1])) == 1
+    assert len(verdict_calls_of(harness, PANEL[1])) == 2
+
+
+def test_a_judge_whose_first_verdict_is_unusable_rules_on_its_second(tmp_path):
+    items = [task("t1", "rain forecast kenya")]
+    harness = Harness(
+        tmp_path,
+        items,
+        reply_done_on(1),
+        failing_judges={PANEL[2]},
+        verdict_error=ModelReplyError(CUT_OFF),
+        verdict_error_for=PANEL[1],
+        verdict_error_once=True,
+    )
+    harness.run(EVAL_JUDGE_MODELS=",".join(PANEL))
+
+    output = harness.output()
+    # Without the second call, one pass and one fail would tie and fail.
+    assert [j["state"] for j in output["judges"]] == ["passed", "passed", "failed"]
+    assert output["outcome"] == "goal_reached"
 
 
 def test_a_judge_whose_rating_fails_is_left_out_of_the_mean(tmp_path):

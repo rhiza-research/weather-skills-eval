@@ -668,7 +668,8 @@ class FakeModels:
     ``judge_without_verdict`` its verdict call answers in text, without the
     finish_test call; the answer-quality call raises ``quality_error`` and the
     verdict call ``verdict_error`` when given, for every judge model or, with
-    ``verdict_error_for``, only for that one. The verdict call of a model in
+    ``verdict_error_for``, only for that one, and with ``verdict_error_once``
+    only on its first verdict call. The verdict call of a model in
     ``refuses_forced_tool`` raises ``tool_choice_refusal`` when its tool
     choice forces a tool. A judge rates the answer 4, or its score in
     ``quality_scores``.
@@ -682,6 +683,7 @@ class FakeModels:
         quality_error: Exception | None = None,
         verdict_error: Exception | None = None,
         verdict_error_for: str | None = None,
+        verdict_error_once: bool = False,
         failing_judges: set[str] | None = None,
         quality_scores: dict[str, int] | None = None,
         refuses_forced_tool: set[str] | None = None,
@@ -693,6 +695,7 @@ class FakeModels:
         self.quality_error = quality_error
         self.verdict_error = verdict_error
         self.verdict_error_for = verdict_error_for
+        self.verdict_error_once = verdict_error_once
         self.failing_judges = failing_judges or set()
         self.quality_scores = quality_scores or {}
         self.calls: list[tuple[str, str | None, dict]] = []
@@ -736,7 +739,10 @@ class FakeModels:
         model = kwargs.get("model")
         tools = kwargs.get("tools")
         if tools and self.verdict_error and self.verdict_error_for in (None, model):
-            raise self.verdict_error
+            error = self.verdict_error
+            if self.verdict_error_once:
+                self.verdict_error = None
+            raise error
         forced = isinstance(kwargs.get("tool_choice"), dict)
         if tools and forced and model in self.refuses_forced_tool:
             raise tool_choice_refusal(model)
