@@ -570,7 +570,7 @@ A hint is a hidden step the simulated user reveals. About hidden steps it is tol
 
 A hint counts in `hints_used` only when its message is sent. A reply that is done or gives up never counts a hint.
 
-A message the simulated user writes as a JSON object, such as `{"view": "map", "place": "Kenya"}`, is sent as one `key: value` line per key (`view: map`), with a list as its items joined by commas.
+The simulated user is asked to write its message as plain text, never JSON. A message it still writes as a JSON object, such as `{"view": "map", "place": "Kenya"}`, is sent as one `key: value` line per key (`view: map`), with a list as its items joined by commas.
 
 Each simulated-user reply is a JSON object. It classifies the assistant's last reply as `clarifying_question`, `progress`, `answer` or `other`, and says whether the simulated user is `done` or gives up. Each simulated-user call sends `temperature` 0 and `response_format` `json_object`.
 

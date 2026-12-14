@@ -76,7 +76,8 @@ something it needs to go on), "progress" (it reports work or partial results), "
 else false,
  "give_up": true or false; never true together with "done",
  "give_up_reason": a short reason, or "",
- "message": your next message to the assistant, or "" when you are done or give up}}"""
+ "message": your next message to the assistant, as plain text you would type, never JSON, \
+or "" when you are done or give up}}"""
 
 
 def transcript(messages: list) -> str:
