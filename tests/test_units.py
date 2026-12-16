@@ -8,7 +8,12 @@ from weather_skills_eval import runner
 from weather_skills_eval.app_client import highest_skill_versions, version_key, visible_text
 from weather_skills_eval.checks import ReplyFiles, reply_files
 from weather_skills_eval.config import RunConfig, pack_name
-from weather_skills_eval.judge import JudgeRuling, PanelRuling
+from weather_skills_eval.judge import (
+    PROVENANCE_MAX_CHARS,
+    JudgeRuling,
+    PanelRuling,
+    provenance_text,
+)
 from weather_skills_eval.runner import comparability_hash
 from weather_skills_eval.scoring import split_usage, trace_metrics
 from weather_skills_eval.settings import SettingsError, _number, _whole, load_settings
@@ -629,3 +634,46 @@ def test_a_duration_leaves_out_each_part_that_is_0():
 def test_visible_text_drops_tool_blocks():
     content = 'Fetching.\n<details type="tool_calls" done="true">\n<summary>x</summary>\n</details>\nDone.'
     assert visible_text(content) == "Fetching.\n\nDone."
+
+
+def fetch_step(day):
+    args = {"dataset": "chirps", "date": f"2026-11-{day}", "bbox": "5/33/-5/42"}
+    return {"skill": "dynamical-fetch", "args": args, "input": None}
+
+
+def joined_provenance(days):
+    """One plot of a concat of many fetches, each input carrying its own history,
+    with the concat drawn twice so its history repeats."""
+    inputs = [{"basename": f"f{d}.zarr", "history": [fetch_step(f"{d:04d}")]} for d in days]
+    concat = {"skill": "concat", "args": {"dim": "time"}, "input": inputs}
+    joined = {"basename": "all.zarr", "history": [concat]}
+    plot = {"skill": "plot", "args": {"spec": "x" * 2000}, "input": [joined, joined]}
+    return {"crumbs": ["concat", "plot"], "branches": [{"label": None, "steps": [plot]}]}
+
+
+def test_small_provenance_is_the_full_json():
+    detail = joined_provenance(range(1, 3))
+    assert provenance_text(detail) == "\nProvenance:\n" + json.dumps(
+        detail, indent=2, sort_keys=True
+    )
+
+
+def test_large_provenance_is_each_distinct_step_once_oldest_first():
+    days = range(1, 101)
+    text = provenance_text(joined_provenance(days))
+    assert "condensed from" in text.splitlines()[1]
+    assert len(text) < PROVENANCE_MAX_CHARS + 500
+    steps = [json.loads(line) for line in text.splitlines()[3:]]
+    assert [s["skill"] for s in steps] == ["dynamical-fetch"] * 100 + ["concat", "plot"]
+    assert steps[0]["args"]["date"] == "2026-11-0001"
+    assert steps[-1]["args"]["spec"].endswith("... [1500 more characters]")
+
+
+def test_provenance_still_too_long_keeps_its_first_and_last_steps():
+    days = range(1, 1001)
+    text = provenance_text(joined_provenance(days))
+    assert len(text) < PROVENANCE_MAX_CHARS + 500
+    steps = [json.loads(line) for line in text.splitlines()[3:]]
+    assert steps[0]["args"]["date"] == "2026-11-0001"
+    assert any("omitted_steps" in s for s in steps)
+    assert [s["skill"] for s in steps[-2:]] == ["concat", "plot"]

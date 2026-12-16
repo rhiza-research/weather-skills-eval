@@ -14,7 +14,8 @@ verdict is that reason and no judge model is called. Otherwise the judge
 rules on the task's criteria plus ``PROVENANCE_CRITERION``, from the visible
 transcript and one message of harness evidence: each presented file's path,
 kind, the turn that presented it and provenance (the listing's
-``provenance_detail``) as JSON, and each image. A file no reply names other
+``provenance_detail``) as JSON, condensed past
+``PROVENANCE_MAX_CHARS``, and each image. A file no reply names other
 than in backticks is labeled as named in passing and not presented, and the
 provenance criterion does not cover it, unless it is of a kind the task
 needs and no file of that kind was presented outright. A task that expects no file is
@@ -51,6 +52,12 @@ EVIDENCE_HEADER = (
     "skills that produced it in order, with their arguments."
 )
 
+# A file's provenance JSON past this size is condensed: an input's history repeats
+# in every step that reads it, and a figure built from many fetches can pass the
+# judges' context.
+PROVENANCE_MAX_CHARS = 40_000
+ARGUMENT_MAX_CHARS = 500
+
 
 STARTED_LINE = (
     "Harness context, not said by the user: the conversation started on "
@@ -74,6 +81,69 @@ def scenario_description(opening: str, facts: str, started: datetime) -> str:
     return SCENARIO_DESCRIPTION.format(opening=opening, facts=facts, started=started_line(started))
 
 
+def provenance_text(provenance: dict) -> str:
+    """A file's provenance as JSON. Past ``PROVENANCE_MAX_CHARS`` each branch is
+    its distinct steps, oldest first, with nested input histories flattened and
+    long argument values cut, dropping middle steps if it is still too long."""
+    full = json.dumps(provenance, indent=2, sort_keys=True)
+    if len(full) <= PROVENANCE_MAX_CHARS:
+        return f"\nProvenance:\n{full}"
+    branches = []
+    for branch in provenance.get("branches") or []:
+        steps: list = []
+        _flatten(branch.get("steps"), steps, set())
+        branches.append({"label": branch.get("label"), "steps": steps})
+    keep = max((len(b["steps"]) for b in branches), default=0)
+    while True:
+        lines = []
+        for branch in branches:
+            lines.append(f"Branch {json.dumps(branch['label'])}:")
+            lines += [json.dumps(s, sort_keys=True) for s in _middle_cut(branch["steps"], keep)]
+        condensed = "\n".join(lines)
+        if len(condensed) <= PROVENANCE_MAX_CHARS or keep <= 2:
+            break
+        keep = keep * 3 // 4
+    return (
+        f"\nProvenance, condensed from {len(full)} characters: each branch's distinct"
+        " steps once, one per line, oldest first, long argument values cut:\n" + condensed
+    )
+
+
+def _flatten(steps, out: list, seen: set[str]) -> None:
+    """Append each step after the steps that made its inputs, each step once."""
+    for step in steps if isinstance(steps, list) else []:
+        if not isinstance(step, dict):
+            continue
+        inputs = step.get("input")
+        for ref in inputs if isinstance(inputs, list) else [inputs]:
+            if isinstance(ref, dict):
+                _flatten(ref.get("history"), out, seen)
+        shown = {"skill": step.get("skill"), "args": _cut(step.get("args"))}
+        key = json.dumps(shown, sort_keys=True)
+        if key not in seen:
+            seen.add(key)
+            out.append(shown)
+
+
+def _cut(value):
+    """A dict keeps its keys; any other value longer than ``ARGUMENT_MAX_CHARS``
+    as JSON becomes its first characters as text."""
+    if isinstance(value, dict):
+        return {k: _cut(v) for k, v in value.items()}
+    text = value if isinstance(value, str) else json.dumps(value, sort_keys=True, default=str)
+    if len(text) <= ARGUMENT_MAX_CHARS:
+        return value
+    return f"{text[:ARGUMENT_MAX_CHARS]}... [{len(text) - ARGUMENT_MAX_CHARS} more characters]"
+
+
+def _middle_cut(steps: list, keep: int) -> list:
+    if len(steps) <= keep:
+        return steps
+    head = keep // 2
+    tail = keep - head
+    return [*steps[:head], {"omitted_steps": len(steps) - keep}, *steps[len(steps) - tail :]]
+
+
 def evidence_message(evidence: Evidence) -> dict:
     """The judge's evidence; it is built only for evidence without a problem.
     A file presented before the last reply that presents files may carry a
@@ -90,8 +160,7 @@ def evidence_message(evidence: Evidence) -> dict:
         if file.note:
             text += f"\nNote: {file.note}"
         if file.provenance is not None:
-            provenance = json.dumps(file.provenance, indent=2, sort_keys=True)
-            text += f"\nProvenance:\n{provenance}"
+            text += provenance_text(file.provenance)
         parts.append({"type": "text", "text": text})
         if file.image is not None and file.shown_as_image:
             encoded = base64.b64encode(file.image).decode("ascii")
