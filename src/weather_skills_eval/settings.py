@@ -39,6 +39,8 @@ class Settings:
     # labels, as the batch read them; empty when unset.
     app_image_revision: str = ""
     app_image_pr_number: str = ""
+    # The dataset item ids to play; empty for every item.
+    tasks: tuple[str, ...] = ()
 
 
 # Read by the Langfuse SDK and LiteLLM themselves; checked here so a run fails
@@ -129,4 +131,5 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
         batch=environ.get("EVAL_BATCH", "").strip(),
         app_image_revision=environ.get("EVAL_APP_IMAGE_REVISION", "").strip(),
         app_image_pr_number=environ.get("EVAL_APP_IMAGE_PR_NUMBER", "").strip(),
+        tasks=tuple(t.strip() for t in environ.get("EVAL_TASKS", "").split(",") if t.strip()),
     )

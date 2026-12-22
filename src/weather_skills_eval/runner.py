@@ -355,6 +355,16 @@ def _required_packs(dataset, name: str) -> list[str]:
     return [p.strip() for p in packs]
 
 
+def _only(dataset, ids: tuple[str, ...], name: str):
+    """A copy of ``dataset`` with only the items ``ids`` names."""
+    missing = sorted(set(ids) - {item.id for item in dataset.items})
+    if missing:
+        raise DatasetError(f"Dataset {name} has no item {', '.join(missing)}")
+    picked = copy.copy(dataset)
+    picked.items = [item for item in dataset.items if item.id in ids]
+    return picked
+
+
 def in_play_order(dataset, rng: random.Random):
     """A copy of ``dataset`` whose ``items``, the list its ``run_experiment``
     starts in order, are shuffled by ``rng``; ``dataset`` is left as read."""
@@ -393,6 +403,9 @@ def _run(
 ) -> RunSummary:
     dataset = _read_dataset(gateway, config.dataset)
     log.info("Dataset %s read: %d items", config.dataset, len(dataset.items))
+    if settings.tasks:
+        dataset = _only(dataset, settings.tasks, config.dataset)
+        log.info("EVAL_TASKS picks %d of them", len(dataset.items))
     required_packs = _required_packs(dataset, config.dataset)
     _check_packs(required_packs, config, config.dataset)
     tasks = parse_tasks(dataset.items, settings.max_turns)

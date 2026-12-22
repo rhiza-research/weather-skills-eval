@@ -135,6 +135,7 @@ OPTIONAL_SETTINGS = (
     "EVAL_RATE_LIMIT_BACKOFF_SECONDS",
     "EVAL_MODEL_MAX_TOKENS",
     "EVAL_MAX_TURNS",
+    "EVAL_TASKS",
 )
 # Batch values the batch itself uses, which no run is given.
 BATCH_ONLY = ("EVAL_MODELS", "EVAL_REPETITIONS", "EVAL_PARALLEL_RUNS", "EVAL_IMAGE_TAG")
