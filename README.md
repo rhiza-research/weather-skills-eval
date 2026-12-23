@@ -385,7 +385,7 @@ A batch is described by its batch values. They are:
 
 - The answers: the values the default mode asks for, and `EVAL_CONFIGS_COMMIT`, which it does not ask for but resolves from the configs ref it asks for. The table in this section lists them.
 - The non-secret settings `.env.example` sets: `LANGFUSE_BASE_URL`, `LANGFUSE_TRACING_ENVIRONMENT`, `EVAL_CONNECTION_KEYS`, `EVAL_DATASET` and `EVAL_ADMIN_EMAIL`. They are never asked.
-- Ten optional harness settings, which `.env.example` leaves commented out: `EVAL_APP_START_TIMEOUT_SECONDS`, `EVAL_TURN_TIMEOUT_SECONDS`, `EVAL_POLL_INTERVAL_SECONDS`, `EVAL_TRACE_TIMEOUT_SECONDS`, `EVAL_TRACE_SETTLE_SECONDS`, `EVAL_MODEL_RETRIES`, `EVAL_RATE_LIMIT_RETRIES`, `EVAL_RATE_LIMIT_BACKOFF_SECONDS`, `EVAL_MODEL_MAX_TOKENS` and `EVAL_MAX_TURNS`. Each is a batch value only when it is set. They are never asked.
+- Eleven optional harness settings, which `.env.example` leaves commented out: `EVAL_APP_START_TIMEOUT_SECONDS`, `EVAL_TURN_TIMEOUT_SECONDS`, `EVAL_POLL_INTERVAL_SECONDS`, `EVAL_TRACE_TIMEOUT_SECONDS`, `EVAL_TRACE_SETTLE_SECONDS`, `EVAL_MODEL_RETRIES`, `EVAL_RATE_LIMIT_RETRIES`, `EVAL_RATE_LIMIT_BACKOFF_SECONDS`, `EVAL_MODEL_MAX_TOKENS`, `EVAL_MAX_TURNS` and `EVAL_TASKS`. Each is a batch value only when it is set. They are never asked.
 
 | Answer | Meaning | Built-in default |
 |-|-|-|
@@ -436,6 +436,7 @@ Images:
 Dataset and app:
 
 - `EVAL_DATASET`: the Langfuse dataset holding the tasks. Required. Not asked. The dataset's metadata may name the skill packs its tasks need as `skill_packs`, a list of pack names, such as `{"skill_packs": ["chc-skills"]}`. Without metadata, without `skill_packs`, or with an empty list, the dataset needs no pack. Metadata that is not an object, or a `skill_packs` that is not a list of non-empty names, stops the run. After reading the dataset and before starting the app, the harness checks that the commit's `SKILL_PACKS` turns on every pack the dataset names, and otherwise stops the run, naming each pack it does not turn on. A pack is turned on when its `skill-packs.yaml` entry has `enabled_by_default: true`; `is_active` is not part of that check. A pack is named by the last path segment of its `git_url`, without a trailing `.git` (`https://github.com/rhiza-research/chc-skills.git` is `chc-skills`). Every run of a dataset plays every item, so tasks that need a pack belong in a dataset of their own.
+- `EVAL_TASKS`: the ids of the dataset items to play, comma-separated, such as `wind,climatology`. Unset or empty plays every item. An id the dataset lacks stops the run. `dataset_items` and `comparability_hash` cover only the items played, so a run of some items does not compare with a run of all. Not asked.
 - `EVAL_ADMIN_EMAIL`: the email of the app's admin, which the harness signs in as. Required. Not asked.
 - `LANGFUSE_BASE_URL`: the address of the Langfuse server. Required. Not asked. The harness gives it to the app.
 - `LANGFUSE_TRACING_ENVIRONMENT`: the Langfuse environment of the simulated user's and judges' traces. Required. Not asked. It must not be `production`. Each simulated-user and judge call is a Langfuse trace with user id `simulated-user` or `judge`, session id = the chat id, in this environment.

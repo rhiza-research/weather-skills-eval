@@ -2906,6 +2906,24 @@ def test_only_the_packs_the_config_does_not_turn_on_are_named(tmp_path):
     assert harness.docker.run_calls == []
 
 
+def test_eval_tasks_plays_only_the_items_it_names(tmp_path):
+    items = [task("t1", "rain forecast kenya"), task("t2", "wind forecast kenya")]
+    harness = Harness(tmp_path, items, reply_done_on(1))
+
+    summary = harness.run(EVAL_TASKS="t2")
+
+    assert summary.items == 1
+    assert harness.gateway.experiments[0]["metadata"]["dataset_items"] == "1"
+
+
+def test_eval_tasks_naming_no_item_of_the_dataset_does_not_start_the_run(tmp_path):
+    harness = Harness(tmp_path, [task("t1", "rain forecast kenya")], reply_done_on(1))
+
+    with pytest.raises(DatasetError, match="t9"):
+        harness.run(EVAL_TASKS="t1,t9")
+    assert harness.docker.run_calls == []
+
+
 def test_dataset_metadata_that_is_not_an_object_does_not_start_the_run(tmp_path):
     items = [task("t1", "rain forecast kenya")]
     harness = Harness(tmp_path, items, reply_done_on(1))
