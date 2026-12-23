@@ -55,7 +55,7 @@ EVIDENCE_HEADER = (
 # A file's provenance JSON past this size is condensed: an input's history repeats
 # in every step that reads it, and a figure built from many fetches can pass the
 # judges' context.
-PROVENANCE_MAX_CHARS = 40_000
+PROVENANCE_MAX_CHARS = 100_000
 ARGUMENT_MAX_CHARS = 500
 
 
