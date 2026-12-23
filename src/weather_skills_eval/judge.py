@@ -52,9 +52,7 @@ EVIDENCE_HEADER = (
     "skills that produced it in order, with their arguments."
 )
 
-# A file's provenance JSON past this size is condensed: an input's history repeats
-# in every step that reads it, and a figure built from many fetches can pass the
-# judges' context.
+# Input histories repeat in every step, so a large figure can overflow a judge's context.
 PROVENANCE_MAX_CHARS = 100_000
 ARGUMENT_MAX_CHARS = 500
 
@@ -82,9 +80,7 @@ def scenario_description(opening: str, facts: str, started: datetime) -> str:
 
 
 def provenance_text(provenance: dict) -> str:
-    """A file's provenance as JSON. Past ``PROVENANCE_MAX_CHARS`` each branch is
-    its distinct steps, oldest first, with nested input histories flattened and
-    long argument values cut, dropping middle steps if it is still too long."""
+    """A file's provenance as JSON, condensed past ``PROVENANCE_MAX_CHARS``."""
     full = json.dumps(provenance, indent=2, sort_keys=True)
     if len(full) <= PROVENANCE_MAX_CHARS:
         return f"\nProvenance:\n{full}"
